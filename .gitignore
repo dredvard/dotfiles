@@ -21,6 +21,7 @@
 .cursor-server/
 .cursor/
 .fonts/
+.gitconfig.local
 .local/
 .local_secrets.zsh
 .npm/

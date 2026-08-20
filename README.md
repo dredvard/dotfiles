@@ -118,22 +118,29 @@ exec zsh
 
 ### 8. Set your git identity for this machine
 
-[`.gitconfig`](.gitconfig) is tracked and hardcodes a personal identity:
+[`.gitconfig`](.gitconfig) is tracked, so it carries **no identity** — this repo is public, and it
+lands on work and personal boxes alike. It ends with:
 
 ```
-[user]
-    name = Dredvard
-    email = ekambulow@gmail.com
+[include]
+    path = ~/.gitconfig.local
 ```
 
-On a work VM this is wrong. Do **not** edit `~/.gitconfig` (it's tracked — you'd commit your work
-email to a public repo). Override it locally instead, per repo:
+`~/.gitconfig.local` is gitignored. Create it per machine:
 
 ```sh
-git -C /path/to/work/repo config user.email you@company.com
+cat > ~/.gitconfig.local <<'EOF'
+[user]
+	name = Your Name
+	email = you@wherever.com
+EOF
 ```
 
-or globally via a machine-local file that isn't tracked.
+Git silently ignores a missing include, so a fresh VM still works — you just get the usual
+"please tell me who you are" prompt on your first commit.
+
+Never put identity in `~/.gitconfig` itself: it's tracked, so `dot commit` would publish your
+work email to a public repo.
 
 ---
 
@@ -206,16 +213,24 @@ instead of editing `.zshrc` with machine-specific values.
 | `.config/nvim/init.lua` | neovim: lazy.nvim, telescope, treesitter, neo-tree, gitsigns, remote-sshfs |
 | `.tmux.conf` | `C-a` prefix, vi copy-mode with custom text objects, tpm + kanagawa theme |
 | `.inputrc` | bash readline: arrow keys do history *prefix* search |
-| `.gitconfig` | git identity (see the caveat above) |
+| `.gitconfig` | shared git settings; identity comes from untracked `~/.gitconfig.local` |
 | `.gitignore` | `~/.gitignore` — the home-directory deny-list |
 | `.config/git/ignore` | global git excludes for *all* repos (`**/.claude/settings.local.json`) |
 | `.vscode/settings.json` | ansible python interpreter path |
 | `bootstrap-dotfiles.sh` | installs the tools the above configs depend on |
 
+## Machine-local files at a glance
+
+Three untracked files hold everything that must differ per machine. None are ever committed:
+
+| File | Holds |
+|---|---|
+| `~/.gitconfig.local` | git `user.name` / `user.email` |
+| `~/.local_secrets.zsh` | API keys, host-specific aliases and exports |
+| `~/.config/nvim/lazy-lock.json` | *(optional to track — see below)* |
+
 ## Known rough edges
 
-- `.zprofile` and `.bashrc` both export `PATH="$PATH:/home/ed/.local/bin"` — a leftover from a
-  previous username. Harmless but dead on any other machine.
 - `status.showUntrackedFiles no` is set per-clone (step 3), not stored in the repo. It has to be
   re-run on each new VM.
 - `.p10k.zsh`, lualine, and nvim-web-devicons all require a Nerd Font installed on the machine

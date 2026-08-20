@@ -118,8 +118,7 @@ if ! shopt -oq posix; then
   fi
 fi
 
-# Created by `pipx` on 2024-12-24 22:00:18
-export PATH="$PATH:/home/ed/.local/bin"
+# PATH additions live in ~/.profile, which sources this file -- see there.
 
 parse_git_branch() {
      git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/(\1)/'
@@ -141,8 +140,13 @@ PS1_text=$(echo $PS1_text | sed -e 's/\(\\e[^\\]*m\)/\\[\1\\]/g')
 PS1="${debian_chroot:+($debian_chroot)}$PS1_text "
 unset PS1_text
 
-if command -v tmux &> /dev/null && [ -n "$PS1" ] && [[ ! "$TERM" =~ screen ]] && [[ ! "$TERM" =~ tmux ]] && [ -z "$TMUX" ]; then
-#	        exec tmux
-fi
+# Auto-attach to tmux on interactive login. Disabled -- but note that leaving
+# the `if` in place with only a commented-out body is a *syntax error*, which
+# aborts .bashrc partway through. Keep the whole block commented, not just the
+# body, if you turn this back off again.
+#
+# if command -v tmux &> /dev/null && [ -n "$PS1" ] && [[ ! "$TERM" =~ screen ]] && [[ ! "$TERM" =~ tmux ]] && [ -z "$TMUX" ]; then
+#         exec tmux
+# fi
 
 

@@ -1,3 +1,14 @@
-[user]
-	name = Dredvard
-	email = ekambulow@gmail.com
+# Shared git config. Checked out onto every machine, so keep it machine-agnostic.
+#
+# Identity is deliberately NOT here. This repo is public, and it lands on work
+# and personal boxes alike -- committing an email here would both leak it and
+# misattribute commits on whichever machine it's wrong for. Put name/email in
+# ~/.gitconfig.local instead; it is gitignored, and the include below picks it
+# up. Git ignores a missing include, so a fresh VM works without one (you just
+# get git's "please tell me who you are" prompt on first commit).
+
+[core]
+	autocrlf = input
+
+[include]
+	path = ~/.gitconfig.local
