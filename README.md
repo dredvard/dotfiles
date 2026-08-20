@@ -39,12 +39,19 @@ The alias lives in `.zshrc`, which you haven't checked out yet — so define it 
 alias dot='/usr/bin/git --git-dir=$HOME/dotfiles/ --work-tree=$HOME'
 ```
 
-### 3. Stop git from reporting all of `$HOME` as untracked
+### 3. Configure the bare repo
 
-Without this, `dot status` lists every file in your home directory.
+Without the first line, `dot status` lists every file in your home directory.
+
+The second and third exist because `git clone --bare` sets up **no fetch refspec and no
+remote-tracking branches** — so out of the box `dot pull` fails with
+`origin/master - not something we can merge`. Fix it once, here:
 
 ```sh
 dot config --local status.showUntrackedFiles no
+dot config --local remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+dot fetch origin
+dot branch --set-upstream-to=origin/master master
 ```
 
 ### 4. Write the machine-local files *before* checking out
@@ -248,8 +255,10 @@ Three untracked files hold everything that must differ per machine. None are eve
 
 ## Known rough edges
 
-- `status.showUntrackedFiles no` is set per-clone (step 3), not stored in the repo. It has to be
-  re-run on each new VM.
+- Everything in step 3 is per-clone local config, not stored in the repo — it has to be re-run on
+  every new VM. That's inherent to the bare-repo pattern: the repo can't configure its own clone.
+- The remote also carries a stray `main` branch (a single "Initial commit", unrelated to
+  `master`). The default branch is `master`; `main` is vestigial.
 - `.p10k.zsh`, lualine, and nvim-web-devicons all require a Nerd Font installed on the machine
   running the *terminal emulator*, not the machine the config lives on. `--font` only helps when
   you sit at the box directly.
