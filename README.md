@@ -47,28 +47,43 @@ Without this, `dot status` lists every file in your home directory.
 dot config --local status.showUntrackedFiles no
 ```
 
-### 4. Check out
+### 4. Write the machine-local files *before* checking out
+
+Do this first, so your git identity never lapses between overwriting `~/.gitconfig` and
+recreating it. See [Git identity](#git-identity-the-gitconfiglocal-from-step-4) and
+[Machine-local and secret settings](#machine-local-and-secret-settings) below for what goes in each:
 
 ```sh
-dot checkout
+$EDITOR ~/.gitconfig.local      # [user] name / email for this box
+$EDITOR ~/.local_secrets.zsh    # machine-specific aliases and exports
 ```
 
-A fresh VM almost always ships its own `~/.bashrc`, `~/.profile`, and `~/.zshrc`, so this will
-usually fail with `error: The following untracked working tree files would be overwritten`.
-Back those up and retry:
+### 5. Back up what the checkout will clobber, then check out
+
+A fresh VM ships its own `~/.bashrc`, `~/.profile`, and often `~/.zshrc`, so `dot checkout`
+will refuse with `error: The following untracked working tree files would be overwritten`.
+Back them up first:
 
 ```sh
-mkdir -p "$HOME/.dotfiles-backup"
-dot checkout 2>&1 \
-  | grep -E '^\s+\.' \
-  | awk '{print $1}' \
-  | xargs -I{} sh -c 'mkdir -p "$HOME/.dotfiles-backup/$(dirname {})" && mv "$HOME/{}" "$HOME/.dotfiles-backup/{}"'
-dot checkout
+backup=~/.dotfiles-backup/$(date +%Y%m%d)
+mkdir -p "$backup"
+
+dot ls-tree -r --name-only --full-tree HEAD | while IFS= read -r f; do
+  [ -e "$HOME/$f" ] || continue
+  mkdir -p "$backup/$(dirname "$f")"
+  cp -a "$HOME/$f" "$backup/$f"
+  echo "backed up $f"
+done
+
+dot checkout -f
 ```
 
-Or, if you are certain you want the repo to win: `dot checkout -f`.
+**`--full-tree` is load-bearing.** Because `--work-tree` is set, `git ls-tree` otherwise scopes
+its output to the current directory — run the loop from anywhere but `$HOME` and it silently
+lists nothing, backs up nothing, and `checkout -f` then overwrites your files unbacked. Check
+that the loop actually printed `backed up ...` lines before running the checkout.
 
-### 5. Install the tooling the configs depend on
+### 6. Install the tooling the configs depend on
 
 ```sh
 ~/bootstrap-dotfiles.sh
@@ -101,7 +116,7 @@ vs arm64.
 VM from elsewhere, install the Nerd Font on the **client** instead — the remote box never renders
 glyphs.
 
-### 6. Finish the plugin managers
+### 7. Finish the plugin managers
 
 `bootstrap` installs the plugin *managers*; two of them install their plugins on first launch:
 
@@ -110,13 +125,15 @@ tmux            # then press C-a I  (capital i) to install tpm plugins
 nvim            # lazy.nvim bootstraps and installs on first run
 ```
 
-### 7. Restart your shell
+### 8. Restart your shell
 
 ```sh
 exec zsh
 ```
 
-### 8. Set your git identity for this machine
+---
+
+## Git identity (the `~/.gitconfig.local` from step 4)
 
 [`.gitconfig`](.gitconfig) is tracked, so it carries **no identity** — this repo is public, and it
 lands on work and personal boxes alike. It ends with:
