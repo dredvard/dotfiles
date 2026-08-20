@@ -20,6 +20,7 @@
 .config/opencode/opencode.json
 .cursor-server/
 .cursor/
+.fonts/
 .local/
 .local_secrets.zsh
 .npm/
@@ -27,6 +28,7 @@
 .sessions/
 .ssh/
 .sudo_as_admin_successful
+.tmux/plugins/
 .vim/.netrwhist
 .vim/plugged/
 .viminfo

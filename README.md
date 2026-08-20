@@ -74,23 +74,49 @@ Or, if you are certain you want the repo to win: `dot checkout -f`.
 ~/bootstrap-dotfiles.sh
 ```
 
-This is idempotent — safe to re-run. It installs `zsh git vim curl ripgrep` (apt/dnf/brew, and
-skips silently if you have no sudo), then:
+This is idempotent — safe to re-run. It installs system packages via apt/dnf/brew (and skips
+silently if you have no sudo), then:
 
 - oh-my-zsh
 - powerlevel10k theme
 - zsh-syntax-highlighting, zsh-autosuggestions, you-should-use
+- tpm (tmux plugin manager)
 - nvm (checked out at its latest tag)
 - vim-plug, then runs `vim +PlugInstall`
 - `chsh -s $(which zsh)`
 
-### 6. Restart your shell
+Two extras are **off by default**, because they need sudo and aren't wanted on every box:
+
+```sh
+~/bootstrap-dotfiles.sh --nvim    # neovim from the upstream tarball
+~/bootstrap-dotfiles.sh --font    # Cousine Nerd Font into ~/.fonts
+~/bootstrap-dotfiles.sh --all     # both
+```
+
+`--nvim` installs from GitHub releases rather than the distro package, because `.config/nvim/init.lua`
+uses lazy.nvim and treesitter, which need a newer neovim than apt usually ships. It detects x86_64
+vs arm64.
+
+`--font` is only useful where a GUI terminal reads *this machine's* font list. If you SSH into this
+VM from elsewhere, install the Nerd Font on the **client** instead — the remote box never renders
+glyphs.
+
+### 6. Finish the plugin managers
+
+`bootstrap` installs the plugin *managers*; two of them install their plugins on first launch:
+
+```sh
+tmux            # then press C-a I  (capital i) to install tpm plugins
+nvim            # lazy.nvim bootstraps and installs on first run
+```
+
+### 7. Restart your shell
 
 ```sh
 exec zsh
 ```
 
-### 7. Set your git identity for this machine
+### 8. Set your git identity for this machine
 
 [`.gitconfig`](.gitconfig) is tracked and hardcodes a personal identity:
 
@@ -177,6 +203,9 @@ instead of editing `.zshrc` with machine-specific values.
 | `.bashrc` | bash fallback: git-branch prompt with success/fail indicator |
 | `.profile` | POSIX login shell; sources `.bashrc` under bash |
 | `.vimrc` | vim-plug plugin set, keymaps, molokai/airline, auto session save via vim-obsession |
+| `.config/nvim/init.lua` | neovim: lazy.nvim, telescope, treesitter, neo-tree, gitsigns, remote-sshfs |
+| `.tmux.conf` | `C-a` prefix, vi copy-mode with custom text objects, tpm + kanagawa theme |
+| `.inputrc` | bash readline: arrow keys do history *prefix* search |
 | `.gitconfig` | git identity (see the caveat above) |
 | `.gitignore` | `~/.gitignore` — the home-directory deny-list |
 | `.config/git/ignore` | global git excludes for *all* repos (`**/.claude/settings.local.json`) |
@@ -189,5 +218,12 @@ instead of editing `.zshrc` with machine-specific values.
   previous username. Harmless but dead on any other machine.
 - `status.showUntrackedFiles no` is set per-clone (step 3), not stored in the repo. It has to be
   re-run on each new VM.
-- `.p10k.zsh` requires a Nerd Font installed on the machine running the *terminal*. Without one
-  the prompt renders as boxes. `bootstrap-dotfiles.sh` does not install fonts.
+- `.p10k.zsh`, lualine, and nvim-web-devicons all require a Nerd Font installed on the machine
+  running the *terminal emulator*, not the machine the config lives on. `--font` only helps when
+  you sit at the box directly.
+- `.config/nvim/lazy-lock.json` is deliberately **not** ignored. Once you've launched nvim on a
+  machine you're happy with, `dot add ~/.config/nvim/lazy-lock.json` to pin the same plugin
+  versions everywhere.
+- Two vim configs coexist: `.vimrc` (vim-plug) and `.config/nvim/init.lua` (lazy.nvim). Neovim
+  ignores `.vimrc` here, so they don't conflict — but a keymap changed in one won't appear in
+  the other.
