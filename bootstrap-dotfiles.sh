@@ -147,7 +147,15 @@ if [[ ! -f "$HOME/.vim/autoload/plug.vim" ]]; then
     https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
 fi
 
-vim +'PlugInstall --sync' +qa
+# Silent Ex mode, so this also runs where nobody is at a terminal (Ansible, cron, ssh -T). Plain
+# `vim +PlugInstall` stops at a "Press ENTER" prompt when .vimrc's colorscheme isn't installed yet,
+# and waits forever. Ex mode reports harmless .vimrc errors (no buffer is open) and exits 1, so
+# success is judged by the plugins being there, not by vim's exit code.
+vim -Es -u "$HOME/.vimrc" -i NONE +'PlugInstall --sync' +qa </dev/null || true
+if [[ ! -d "$HOME/.vim/plugged/vim-colorschemes" ]]; then
+  echo "vim plugins did not install; run: vim +PlugInstall" >&2
+  exit 1
+fi
 
 if ((INSTALL_NVIM)); then install_neovim; fi
 if ((INSTALL_FONT)); then install_nerd_font; fi
